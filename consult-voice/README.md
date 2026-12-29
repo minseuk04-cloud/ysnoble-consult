@@ -2,8 +2,9 @@
 
 환자·보호자 상담(입원 · 비용 · 민원 등)을 현장에서 **1탭 음성 버튼**으로 녹음·실시간 받아쓰기하고, 종료하면 자동으로 요약 정리해 날짜·시간별로 기록하는 독립 웹앱입니다.
 
-- **주소:** https://minseuk04-cloud.github.io/consult-voice/
-- **저장소:** https://github.com/minseuk04-cloud/consult-voice
+- **주소:** https://minseuk04-cloud.github.io/ysnoble-consult/consult-voice/
+- **저장 위치:** https://github.com/minseuk04-cloud/ysnoble-consult/tree/main/consult-voice
+  (기존 `ysnoble-consult` GitHub Pages 저장소의 `consult-voice/` 폴더로 배포됩니다)
 
 ## 사용법 (아이폰)
 
