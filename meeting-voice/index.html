@@ -149,8 +149,12 @@ audio{width:100%;height:38px}
     </div>
     <div id="summaryBody" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="row">
-      <button class="btn primary" id="copySumBtn" type="button">정리본 피클로 복사</button>
-      <button class="btn blue" id="reOrgBtn" type="button">다시 정리</button>
+      <button class="btn primary" id="openReportBtn" type="button">보기 좋은 보고서 열기</button>
+      <button class="btn blue" id="dlReportBtn" type="button">보고서 파일 저장 (.html)</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="copySumBtn" type="button">정리본 피클로 복사</button>
+      <button class="btn" id="reOrgBtn" type="button">다시 정리</button>
     </div>
   </section>
 
@@ -567,6 +571,78 @@ function fallbackCopy(txt){
 $('copySumBtn').addEventListener('click', function(){
   copyText(lastSummaryText || buildFullPayload(currentRec()));
 });
+
+function buildReportHtml(rec){
+  var org = organizeMeeting(rec);
+  var title = rec.title || ((rec.date || nowDate()) + ' 회의록');
+  var timeStr = (rec.date || nowDate()) + ' · ' + (rec.start || '') + (rec.end ? ' ~ ' + rec.end : '') + (rec.dur ? ' (' + fmtDur(rec.dur) + ')' : '');
+  var agRows = org.agendas.map(function(a, i){
+    return '<section class="sec"><h2>' + (i + 1) + '. ' + esc(a.topic) + '</h2><ul>' +
+      a.items.map(function(it){ return '<li>' + esc(it) + '</li>'; }).join('') +
+    '</ul></section>';
+  }).join('') || '<section class="sec"><p class="muted">정리된 안건이 없습니다.</p></section>';
+  var acRows = org.actions.length
+    ? '<section class="sec accent"><h2>할일 · 일정 후보 (' + org.actions.length + '건)</h2><ul class="chk">' +
+        org.actions.map(function(ac){ return '<li><span class="box"></span><span>' + esc(ac) + '</span></li>'; }).join('') +
+      '</ul></section>'
+    : '';
+  var tlRows = org.timeline.map(function(t){
+    return '<tr><td class="tm">' + esc(t.time || '—') + '</td><td>' + esc(t.text) + '</td></tr>';
+  }).join('');
+  return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + esc(title) + '</title>' +
+    '<style>' +
+    'body{margin:0;padding:24px 16px 48px;background:#F5F7FA;color:#111827;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.55}' +
+    '.paper{max-width:780px;margin:0 auto;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:20px;padding:28px 24px;box-shadow:0 8px 28px rgba(0,0,0,.05)}' +
+    '.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #111827;padding-bottom:16px;margin-bottom:18px}' +
+    '.brand{font-size:12px;font-weight:700;color:#2B5BA8;letter-spacing:.02em;margin-bottom:4px}' +
+    'h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}' +
+    '.pbtn{border:0;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}' +
+    '.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:20px}' +
+    '.mcell{background:#F3F4F6;border-radius:12px;padding:10px 12px}.mcell b{display:block;font-size:11.5px;color:#6B7280;margin-bottom:2px}.mcell span{font-size:14px;font-weight:700}' +
+    '.sec{background:#F9FAFB;border:1px solid #ECEEF2;border-radius:14px;padding:14px 16px;margin-bottom:12px}' +
+    '.sec.accent{background:#EFF6FF;border-color:#DBEAFE}' +
+    'h2{margin:0 0 8px;font-size:15.5px;font-weight:800}' +
+    'ul{margin:0;padding-left:18px}li{margin:4px 0;font-size:14px}' +
+    'ul.chk{list-style:none;padding-left:0}ul.chk li{display:flex;gap:8px;align-items:flex-start}' +
+    '.box{width:14px;height:14px;border:1.8px solid #2B5BA8;border-radius:4px;flex:0 0 auto;margin-top:4px}' +
+    'table{width:100%;border-collapse:collapse;font-size:13.5px}td{padding:7px 6px;border-bottom:1px solid #ECEEF2;vertical-align:top}.tm{width:70px;font-weight:700;color:#2B5BA8;white-space:nowrap}' +
+    '.muted{color:#6B7280;font-size:13.5px;margin:0}' +
+    '@media print{body{background:#fff;padding:0}.paper{border:0;box-shadow:none;padding:0}.pbtn{display:none}}' +
+    '</style></head><body><main class="paper">' +
+    '<div class="top"><div><div class="brand">연세노블병원 · 자동 정리 회의록</div><h1>' + esc(title) + '</h1></div><button class="pbtn" onclick="window.print()">인쇄 / PDF 저장</button></div>' +
+    '<div class="meta">' +
+      '<div class="mcell"><b>일시</b><span>' + esc(timeStr) + '</span></div>' +
+      '<div class="mcell"><b>참석자</b><span>' + esc(rec.people || '미입력') + '</span></div>' +
+      '<div class="mcell"><b>안건 / 할일 후보</b><span>' + org.agendas.length + '개 / ' + org.actions.length + '건</span></div>' +
+    '</div>' +
+    acRows +
+    agRows +
+    '<section class="sec"><h2>시간별 전체 기록</h2><table>' + tlRows + '</table></section>' +
+    '</main></body></html>';
+}
+
+function openReport(rec){
+  var htmlStr = buildReportHtml(rec);
+  var blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+}
+
+function downloadReport(rec){
+  var htmlStr = buildReportHtml(rec);
+  var blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '연세노블-회의록-' + (rec.date || nowDate()) + '-' + (rec.start || '0000').replace(':','') + '.html';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  toast('보기 좋은 보고서(.html)를 저장했어요!');
+}
+
+$('openReportBtn').addEventListener('click', function(){ openReport(currentRec()); });
+$('dlReportBtn').addEventListener('click', function(){ downloadReport(currentRec()); });
 $('copyBtn').addEventListener('click', function(){
   copyText(buildFullPayload(currentRec()));
 });
@@ -591,7 +667,9 @@ function renderHist(){
       '<span class="hist-time">' + esc(item.date) + ' ' + esc(item.start) + (item.end ? '~' + esc(item.end) : '') + '</span></div>' +
       '<div class="hist-body">' + esc(item.summary || item.text || '(텍스트 없음)') + '</div>' +
       '<div class="hist-actions">' +
-      '<button class="btn primary" type="button" data-copy="' + idx + '">정리본 복사</button>' +
+      '<button class="btn primary" type="button" data-report="' + idx + '">보고서 보기</button>' +
+      '<button class="btn" type="button" data-dlrep="' + idx + '">파일 저장</button>' +
+      '<button class="btn" type="button" data-copy="' + idx + '">복사</button>' +
       '<button class="btn" type="button" data-load="' + idx + '">불러오기</button>' +
       '<button class="btn" type="button" data-del="' + idx + '">삭제</button>' +
       '</div></div>';
@@ -600,6 +678,10 @@ function renderHist(){
 
 $('histList').addEventListener('click', function(e){
   var list = loadHist();
+  var rep = e.target.closest('[data-report]');
+  if (rep){ openReport(list[Number(rep.dataset.report)]); return; }
+  var dlr = e.target.closest('[data-dlrep]');
+  if (dlr){ downloadReport(list[Number(dlr.dataset.dlrep)]); return; }
   var c = e.target.closest('[data-copy]');
   if (c){ copyText(list[Number(c.dataset.copy)].summary || buildFullPayload(list[Number(c.dataset.copy)])); return; }
   var l = e.target.closest('[data-load]');
