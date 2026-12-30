@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<title>연세노블 회의 녹음기</title>
+<style>
+:root{
+  --ground:#F6F7F9;
+  --card:#FFFFFF;
+  --fill:#EEF0F3;
+  --line:#E3E6EC;
+  --text:#111214;
+  --quiet:#5B616B;
+  --accent:#B42318;
+  --accent-bg:#FEF3F2;
+  --primary:#111214;
+  --on-primary:#FFFFFF;
+  --green:#1A6B3C;
+  --green-bg:#ECFDF3;
+  --blue:#2B5BA8;
+  --blue-bg:#EFF6FF;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#101114;
+    --card:#1B1D22;
+    --fill:rgba(255,255,255,.08);
+    --line:rgba(255,255,255,.12);
+    --text:#F4F5F7;
+    --quiet:#B6BAC4;
+    --accent:#FF6B61;
+    --accent-bg:rgba(255,107,97,.15);
+    --primary:#F4F5F7;
+    --on-primary:#111214;
+    --green:#5FD38D;
+    --green-bg:rgba(95,211,141,.14);
+    --blue:#8FB8FF;
+    --blue-bg:rgba(143,184,255,.14);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--ground);color:var(--text);font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+header .sub{font-size:12.5px;color:var(--quiet);margin-top:2px}
+.badge{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--fill);color:var(--quiet);white-space:nowrap}
+.badge.rec{background:var(--accent-bg);color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.rec-stage{align-items:center;text-align:center;padding:24px 18px}
+.timer{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.meta{font-size:13px;color:var(--quiet)}
+.rec-btn{
+  width:136px;height:136px;border-radius:999px;border:0;
+  background:var(--primary);color:var(--on-primary);
+  font-size:16px;font-weight:800;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  transition:transform .12s ease, background .15s ease, box-shadow .15s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.rec-btn:active{transform:scale(.95)}
+.rec-btn .dot{width:18px;height:18px;border-radius:999px;background:#FF4D4F;display:block}
+.rec-btn.recording{background:var(--accent);color:#fff;animation:pulse 1.6s infinite}
+.rec-btn.recording .dot{border-radius:4px;background:#fff;width:16px;height:16px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(180,35,24,.35)}70%{box-shadow:0 0 0 22px rgba(180,35,24,0)}100%{box-shadow:0 0 0 0 rgba(180,35,24,0)}}
+.hint{font-size:12.5px;color:var(--quiet);max-width:460px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row > *{flex:1 1 auto}
+.field-label{font-size:12.5px;font-weight:700;color:var(--quiet);margin-bottom:4px;display:block}
+input[type=text],input[type=date],input[type=time],textarea{
+  width:100%;font:inherit;color:var(--text);background:var(--fill);border:1px solid transparent;border-radius:12px;padding:11px 12px;outline:none
+}
+input:focus,textarea:focus{border-color:var(--blue);background:var(--card)}
+textarea{min-height:160px;resize:vertical;line-height:1.55}
+.btn{
+  min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:700;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;
+}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--primary);color:var(--on-primary);border-color:transparent}
+.btn.blue{background:var(--blue-bg);color:var(--blue);border-color:transparent}
+.btn.green{background:var(--green-bg);color:var(--green);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--fill);color:var(--quiet)}
+.status.ok{background:var(--green-bg);color:var(--green)}
+.status.err{background:var(--accent-bg);color:var(--accent)}
+.hist-list{display:flex;flex-direction:column;gap:10px}
+.hist-item{padding:12px;border-radius:12px;background:var(--fill);display:flex;flex-direction:column;gap:6px}
+.hist-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hist-title{font-weight:700;font-size:14.5px}
+.hist-time{font-size:12px;color:var(--quiet);white-space:nowrap}
+.hist-body{font-size:13px;color:var(--quiet);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.hist-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.hist-actions .btn{min-height:36px;font-size:12.5px;padding:0 10px;border-radius:9px}
+audio{width:100%;height:38px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--ground);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .15s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>연세노블 회의 녹음기</h1>
+      <div class="sub">안드로이드 · 아이패드 1탭 녹음 → 피클 정리용 전달</div>
+    </div>
+    <span class="badge" id="stateBadge">대기 중</span>
+  </header>
+
+  <section class="card rec-stage">
+    <div class="timer" id="timer">00:00</div>
+    <div class="meta" id="timeMeta">녹음 시작을 누르면 일자·시작시간이 자동으로 기록돼요.</div>
+    <button class="rec-btn" id="recBtn" type="button">
+      <span class="dot"></span>
+      <span id="recLabel">녹음 시작</span>
+    </button>
+    <div class="hint" id="sttSupport">안드로이드 Chrome · 아이패드 Safari에서 마이크 권한을 허용해 주세요. 지원 기기에서는 한국어 실시간 받아쓰기가 함께 동작해요.</div>
+    <audio id="player" controls hidden></audio>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <div style="flex:2 1 200px">
+        <label class="field-label" for="mTitle">회의 제목</label>
+        <input id="mTitle" type="text" placeholder="예: 원장님 오전 회의">
+      </div>
+      <div style="flex:1 1 130px">
+        <label class="field-label" for="mDate">일자</label>
+        <input id="mDate" type="date">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label class="field-label" for="mStart">시작</label>
+        <input id="mStart" type="time">
+      </div>
+      <div>
+        <label class="field-label" for="mEnd">종료</label>
+        <input id="mEnd" type="time">
+      </div>
+      <div>
+        <label class="field-label" for="mPeople">참석자</label>
+        <input id="mPeople" type="text" placeholder="예: 원장님, 민석님">
+      </div>
+    </div>
+    <div>
+      <label class="field-label" for="mText">녹취 텍스트 (실시간 자동 입력 · 직접 수정 가능)</label>
+      <textarea id="mText" placeholder="녹음을 시작하면 받아쓰기가 여기에 채워집니다. 녹음 종료 후 수정하거나 텍스트를 붙여 넣어도 됩니다."></textarea>
+    </div>
+    <div id="statusBox" class="status" hidden></div>
+    <div class="row">
+      <button class="btn primary" id="copyBtn" type="button">피클 정리용 복사</button>
+      <button class="btn blue" id="saveHistBtn" type="button">기록 저장</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="dlTxtBtn" type="button">.txt 저장</button>
+      <button class="btn" id="dlAudioBtn" type="button" disabled>녹음 파일 저장</button>
+      <a class="btn green" href="pickle://mini-app?id=407a3648-0601-418d-b220-b7173846ec49">업무 허브 열기</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong style="font-size:15px">이 기기에 저장된 녹음 기록</strong>
+      <span style="font-size:12px;color:var(--quiet)" id="histCount">0건</span>
+    </div>
+    <div class="hist-list" id="histList"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var KEY = 'ysnoble.meetingVoice.history.v1';
+
+var isRecording = false;
+var mediaRecorder = null;
+var audioChunks = [];
+var audioBlob = null;
+var audioUrl = '';
+var audioExt = 'webm';
+var recognition = null;
+var finalText = '';
+var interimText = '';
+var startMs = 0;
+var timerId = null;
+var lastDurSec = 0;
+var stream = null;
+
+function pad(n){ return n < 10 ? '0' + n : String(n); }
+function nowDate(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function nowTime(){ var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function fmtDur(sec){ var m = Math.floor(sec / 60), s = sec % 60; return pad(m) + ':' + pad(s); }
+function toast(msg){
+  var el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+}
+function setStatus(msg, cls){
+  var el = $('statusBox');
+  if (!msg){ el.hidden = true; return; }
+  el.textContent = msg; el.className = 'status' + (cls ? ' ' + cls : ''); el.hidden = false;
+}
+
+$('mDate').value = nowDate();
+$('mStart').value = nowTime();
+
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR){
+  $('sttSupport').textContent = '이 브라우저는 실시간 받아쓰기를 지원하지 않아 음성 파일 녹음만 진행됩니다. 녹음 후 파일을 피클 채팅에 첨부해 정리 요청하세요.';
+}
+
+function getPreferredMime(){
+  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+  var cands = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+  for (var i = 0; i < cands.length; i++){
+    if (MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+  }
+  return '';
+}
+
+function startRecording(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setStatus('이 환경에서는 마이크 녹음을 사용할 수 없습니다. Android Chrome이나 iPad Safari에서 열어 주세요.', 'err');
+    return;
+  }
+  setStatus('마이크 권한을 요청하는 중…');
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s){
+    stream = s;
+    isRecording = true;
+    audioChunks = [];
+    audioBlob = null;
+    if (audioUrl){ URL.revokeObjectURL(audioUrl); audioUrl = ''; }
+    $('player').hidden = true;
+    $('dlAudioBtn').disabled = true;
+
+    finalText = $('mText').value ? ($('mText').value.trim() + '\n') : '';
+    interimText = '';
+    startMs = Date.now();
+    lastDurSec = 0;
+    $('mDate').value = nowDate();
+    $('mStart').value = nowTime();
+    $('mEnd').value = '';
+    $('timeMeta').textContent = $('mDate').value + ' ' + $('mStart').value + ' 녹음 시작';
+    $('stateBadge').textContent = '녹음 중';
+    $('stateBadge').classList.add('rec');
+    $('recBtn').classList.add('recording');
+    $('recLabel').textContent = '종료';
+    setStatus('녹음 중입니다. 끝나면 종료 버튼을 눌러 주세요.', 'ok');
+
+    var mime = getPreferredMime();
+    try {
+      mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      audioExt = (mediaRecorder.mimeType && mediaRecorder.mimeType.indexOf('mp4') >= 0) ? 'm4a' : 'webm';
+      mediaRecorder.ondataavailable = function(e){ if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = function(){
+        if (audioChunks.length){
+          audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          audioUrl = URL.createObjectURL(audioBlob);
+          $('player').src = audioUrl;
+          $('player').hidden = false;
+          $('dlAudioBtn').disabled = false;
+        }
+        if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+      };
+      mediaRecorder.start(1000);
+    } catch(e){
+      setStatus('오디오 파일 녹음 초기화 오류: ' + e.message, 'err');
+    }
+
+    if (SR){
+      try {
+        recognition = new SR();
+        recognition.lang = 'ko-KR';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.onresult = function(e){
+          interimText = '';
+          for (var i = e.resultIndex; i < e.results.length; i++){
+            var t = e.results[i][0].transcript;
+            if (e.results[i].isFinal){
+              var stamp = '[' + nowTime() + '] ';
+              finalText += stamp + t.trim() + '\n';
+            } else {
+              interimText += t;
+            }
+          }
+          $('mText').value = finalText + (interimText ? '(인식 중) ' + interimText : '');
+        };
+        recognition.onerror = function(){};
+        recognition.onend = function(){
+          if (isRecording){
+            try { recognition.start(); } catch(err){}
+          }
+        };
+        recognition.start();
+      } catch(e){}
+    }
+
+    $('timer').textContent = '00:00';
+    timerId = setInterval(function(){
+      lastDurSec = Math.floor((Date.now() - startMs) / 1000);
+      $('timer').textContent = fmtDur(lastDurSec);
+    }, 500);
+  }).catch(function(err){
+    setStatus('마이크 권한이 허용되지 않았습니다. 브라우저 주소창 설정에서 마이크를 허용해 주세요. (' + err.name + ')', 'err');
+  });
+}
+
+function stopRecording(){
+  isRecording = false;
+  clearInterval(timerId);
+  if (recognition){ try { recognition.stop(); } catch(e){} recognition = null; }
+  if (mediaRecorder && mediaRecorder.state !== 'inactive'){ try { mediaRecorder.stop(); } catch(e){} }
+  else if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+  $('mEnd').value = nowTime();
+  if (interimText){ finalText += '[' + nowTime() + '] ' + interimText.trim() + '\n'; interimText = ''; }
+  if (finalText) $('mText').value = finalText.trim();
+  $('stateBadge').textContent = '녹음 완료';
+  $('stateBadge').classList.remove('rec');
+  $('recBtn').classList.remove('recording');
+  $('recLabel').textContent = '다시 녹음';
+  $('timeMeta').textContent = $('mDate').value + ' ' + $('mStart').value + ' ~ ' + $('mEnd').value + ' (' + fmtDur(lastDurSec) + ')';
+  setStatus('녹음이 종료됐어요. 「피클 정리용 복사」를 눌러 피클 채팅에 붙여 넣으면 안건별·일자별·시간별로 정리해 드려요.', 'ok');
+}
+
+$('recBtn').addEventListener('click', function(){
+  if (isRecording) stopRecording(); else startRecording();
+});
+
+function buildPayload(rec){
+  var title = rec.title || '제목 없는 회의';
+  var lines = [
+    '[회의 기록 - 피클 정리 요청]',
+    '제목: ' + title,
+    '일자: ' + (rec.date || nowDate()),
+    '시간: ' + (rec.start || '') + (rec.end ? ' ~ ' + rec.end : '') + (rec.dur ? ' (' + fmtDur(rec.dur) + ')' : ''),
+    rec.people ? ('참석자: ' + rec.people) : '',
+    '',
+    '위 회의 내용을 연세노블 업무 허브의 회의록 탭에 안건별·일자별·시간별로 정리하고, 할일·일정으로 옮길 항목도 추려 주세요.',
+    '',
+    '--- 녹취 내용 ---',
+    rec.text || '(녹취 텍스트 없음 — 오디오 파일을 함께 첨부해 주세요)'
+  ].filter(function(x){ return x !== null; });
+  return lines.join('\n').trim();
+}
+
+function currentRec(){
+  return {
+    id: 'mv_' + Date.now().toString(36),
+    title: $('mTitle').value.trim(),
+    date: $('mDate').value || nowDate(),
+    start: $('mStart').value || nowTime(),
+    end: $('mEnd').value || '',
+    dur: lastDurSec,
+    people: $('mPeople').value.trim(),
+    text: $('mText').value.trim()
+  };
+}
+
+function copyText(txt){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast('복사됐어요! 피클 채팅에 붙여 넣어 주세요.'); })
+      .catch(function(){ fallbackCopy(txt); });
+  } else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  var ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('복사됐어요! 피클 채팅에 붙여 넣어 주세요.'); } catch(e){ toast('아래 내용을 길게 눌러 복사해 주세요.'); }
+  document.body.removeChild(ta);
+}
+
+$('copyBtn').addEventListener('click', function(){
+  copyText(buildPayload(currentRec()));
+});
+
+function loadHist(){
+  try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e){ return []; }
+}
+function saveHist(arr){
+  try { localStorage.setItem(KEY, JSON.stringify(arr.slice(0, 50))); } catch(e){}
+}
+function renderHist(){
+  var list = loadHist();
+  $('histCount').textContent = list.length + '건';
+  var box = $('histList');
+  if (!list.length){
+    box.innerHTML = '<div style="font-size:13px;color:var(--quiet);padding:8px 0">아직 저장된 회의 기록이 없어요.</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(item, idx){
+    return '<div class="hist-item">' +
+      '<div class="hist-head"><span class="hist-title">' + esc(item.title || '제목 없는 회의') + '</span>' +
+      '<span class="hist-time">' + esc(item.date) + ' ' + esc(item.start) + (item.end ? '~' + esc(item.end) : '') + '</span></div>' +
+      '<div class="hist-body">' + esc(item.text || '(텍스트 없음)') + '</div>' +
+      '<div class="hist-actions">' +
+      '<button class="btn primary" type="button" data-copy="' + idx + '">복사</button>' +
+      '<button class="btn" type="button" data-load="' + idx + '">불러오기</button>' +
+      '<button class="btn" type="button" data-del="' + idx + '">삭제</button>' +
+      '</div></div>';
+  }).join('');
+}
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+$('saveHistBtn').addEventListener('click', function(){
+  var rec = currentRec();
+  var list = loadHist();
+  list.unshift(rec);
+  saveHist(list);
+  renderHist();
+  toast('이 기기에 저장했어요.');
+});
+
+$('histList').addEventListener('click', function(e){
+  var list = loadHist();
+  var c = e.target.closest('[data-copy]');
+  if (c){ copyText(buildPayload(list[Number(c.dataset.copy)])); return; }
+  var l = e.target.closest('[data-load]');
+  if (l){
+    var item = list[Number(l.dataset.load)];
+    $('mTitle').value = item.title || '';
+    $('mDate').value = item.date || nowDate();
+    $('mStart').value = item.start || '';
+    $('mEnd').value = item.end || '';
+    $('mPeople').value = item.people || '';
+    $('mText').value = item.text || '';
+    lastDurSec = item.dur || 0;
+    $('timer').textContent = fmtDur(lastDurSec);
+    toast('불러왔어요.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  var d = e.target.closest('[data-del]');
+  if (d){
+    list.splice(Number(d.dataset.del), 1);
+    saveHist(list);
+    renderHist();
+    toast('삭제했어요.');
+  }
+});
+
+$('dlTxtBtn').addEventListener('click', function(){
+  var rec = currentRec();
+  var blob = new Blob([buildPayload(rec)], { type: 'text/plain;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'meeting-' + (rec.date || nowDate()) + '-' + (rec.start || '0000').replace(':','') + '.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+
+$('dlAudioBtn').addEventListener('click', function(){
+  if (!audioBlob) return;
+  var rec = currentRec();
+  var a = document.createElement('a');
+  a.href = audioUrl;
+  a.download = 'meeting-' + (rec.date || nowDate()) + '-' + (rec.start || '0000').replace(':','') + '.' + audioExt;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+});
+
+renderHist();
+})();
+</script>
+</body>
+</html>
