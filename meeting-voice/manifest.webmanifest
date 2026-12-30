@@ -1,0 +1,26 @@
+{
+  "name": "연세노블 회의 녹음기",
+  "short_name": "회의 녹음기",
+  "description": "안드로이드·아이패드 1탭 회의 녹음 및 피클 정리용 전달",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F7F9",
+  "theme_color": "#111214",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
