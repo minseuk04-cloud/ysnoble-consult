@@ -284,6 +284,7 @@ function startSpeech(){
     recognition.onstart = function(){
       setSttPill('실시간 한국어 받아쓰기 켜짐 (듣는 중)', 'live');
     };
+    var lastFinal = '';
     recognition.onresult = function(e){
       interimText = '';
       for (var i = e.resultIndex; i < e.results.length; i++){
@@ -291,6 +292,8 @@ function startSpeech(){
         var t = (res[0] && res[0].transcript) ? res[0].transcript.trim() : '';
         if (!t) continue;
         if (res.isFinal){
+          if (t === lastFinal) continue;
+          lastFinal = t;
           finalText += '[' + nowTime() + '] ' + t + '\n';
         } else {
           interimText += t + ' ';
@@ -462,9 +465,11 @@ function organizeMeeting(rec){
       timeline.push({ time: time || rec.start || '', text: seg });
       var topic = classifyTopic(seg);
       if (!byTopic[topic]) byTopic[topic] = [];
-      byTopic[topic].push((time ? '[' + time + '] ' : '') + seg);
+      var prevLine = byTopic[topic].length ? byTopic[topic][byTopic[topic].length - 1] : '';
+      var formatted = (time ? '[' + time + '] ' : '') + seg;
+      if (prevLine !== formatted) byTopic[topic].push(formatted);
       if (/해야|확인|알아봐|찾아|연락|전달|제출|신청|보내|예정|마감|검토|물어|견적|방문/.test(seg)){
-        if (actions.indexOf(seg) < 0) actions.push((time ? '[' + time + '] ' : '') + seg);
+        if (actions.indexOf(formatted) < 0) actions.push(formatted);
       }
     });
   });
